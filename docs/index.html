@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gitposter — Your git history, as a poster.</title>
+<meta name="description" content="One Python file turns any git repository into a print-ready 1200 × 1697 SVG poster: commits, heatmap, streaks, rhythm, churn, word cloud. Zero dependencies, offline, MIT.">
+<meta name="theme-color" content="#0b0d12">
+<link rel="canonical" href="https://aeroflot2021.github.io/gitposter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="gitposter">
+<meta property="og:url" content="https://aeroflot2021.github.io/gitposter/">
+<meta property="og:title" content="gitposter — Your git history, as a poster.">
+<meta property="og:description" content="A single Python file turns any git repository into a print-ready A2 SVG poster: commits, heatmap, streaks, rhythm, churn, word cloud. Offline, zero dependencies, MIT.">
+<meta property="og:image" content="https://aeroflot2021.github.io/gitposter/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The gitposter poster at A2, midnight theme">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="gitposter — Your git history, as a poster.">
+<meta name="twitter:description" content="Turn any git repository into a print-ready A2 SVG poster. One Python file, zero dependencies, offline.">
+<meta name="twitter:image" content="https://aeroflot2021.github.io/gitposter/social-preview.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0d12'/%3E%3Crect x='6.5' y='6.5' width='19' height='19' fill='none' stroke='%237ee787'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%237ee787'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b0d12;--panel:#0e1118;--ink:#e9eef5;--body:#c3ccda;--muted:#7f8a9c;
+  --accent:#7ee787;--rule:#252c39;--rule-2:#1b212c;--paper:#0b0d12;
+  --serif:Georgia,"Times New Roman",Times,serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --wrap:1240px;--gut:clamp(22px,3.8vw,52px);--block:clamp(58px,7vw,104px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark;background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(760px 560px at 84% -8%,rgba(126,231,135,.065),transparent 70%) no-repeat,var(--bg);color:var(--body);font-family:var(--serif);font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img{max-width:100%;display:block;height:auto}
+a{color:inherit}
+::selection{background:var(--accent);color:var(--bg)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding-left:var(--gut);padding-right:var(--gut)}
+.mono{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+code{font-family:var(--mono)}
+
+/* rail */
+.rail{border-bottom:1px solid var(--rule)}
+.rail-in{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:17px;padding-bottom:17px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+.brand i{width:9px;height:9px;background:var(--accent)}
+.rail-meta{margin:0;font-size:10px;letter-spacing:.14em}
+.rail-link{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding-bottom:2px;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+.rail-link:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.rail-link .arr{font-size:12px;letter-spacing:0}
+
+/* hero */
+.hero{padding-top:clamp(36px,5.4vw,78px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:clamp(34px,4.2vw,64px);align-items:stretch}
+.hero-copy{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(32px,4vw,56px);min-width:0}
+.kicker{display:flex;align-items:center;gap:14px;margin:0 0 clamp(18px,2.2vw,30px);font-size:10.5px;letter-spacing:.2em;color:var(--muted)}
+.kicker::before{content:"";flex:none;width:36px;height:1px;background:var(--accent)}
+h1{margin:0 0 clamp(20px,2.4vw,32px);font-family:var(--serif);font-weight:400;font-size:clamp(2.5rem,6.2vw,4.6rem);line-height:.98;letter-spacing:-.022em;color:var(--ink)}
+.lede{margin:0;max-width:44ch;font-size:clamp(16px,1.12vw,17.5px);line-height:1.64;color:var(--body)}
+.hero-end{max-width:560px}
+.cmd{border:1px solid var(--rule);background:var(--panel)}
+.cmd-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-left:14px}
+.cmd-bar .mono{font-size:9.5px;letter-spacing:.22em}
+.copy{border:0;border-left:1px solid var(--rule);background:transparent;color:var(--ink);font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;padding:10px 16px;min-width:88px;cursor:pointer;transition:background .15s,color .15s}
+.copy:hover{background:rgba(126,231,135,.08);color:var(--accent)}
+.copy[data-copied="true"]{background:rgba(126,231,135,.1);color:var(--accent)}
+.cmd code{display:block;padding:14px 16px;font-size:clamp(11.5px,1.02vw,13px);line-height:1.5;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow-x:auto}
+.cmd .p{color:var(--muted);-webkit-user-select:none;user-select:none}
+.status{min-height:17px;margin:7px 0 0;font-size:9px;letter-spacing:.2em;color:var(--accent)}
+.specs{margin:clamp(18px,2.2vw,26px) 0 0;border-top:1px solid var(--rule)}
+.specs div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--rule-2)}
+.specs dt{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.specs dd{margin:0;font-family:var(--mono);font-size:11.5px;letter-spacing:.02em;color:var(--ink);text-align:right}
+
+/* poster plate */
+.hero-art{min-width:0}
+.plate{margin:0}
+.frame{padding:clamp(6px,.75vw,10px);border:1px solid var(--rule);background:var(--paper);transition:background-color .2s ease}
+.frame img{width:100%;aspect-ratio:1200/1697;background:var(--bg)}
+#plate[data-theme="ink"]{--paper:#f3efe6}
+#plate[data-theme="acid"]{--paper:#080808}
+#plate[data-theme="sunset"]{--paper:#140a0e}
+#plate[data-theme="mono"]{--paper:#ffffff}
+
+/* theme bar */
+.theme-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(14px,2vw,24px);margin-top:clamp(26px,3.2vw,46px);padding:13px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.tlabel{font-size:9.5px;letter-spacing:.24em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-right:auto}
+.chip{display:inline-flex;align-items:center;gap:9px;padding:8px 13px 8px 10px;border:1px solid var(--rule);background:transparent;color:var(--muted);font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.chip:hover{border-color:#3a4455;color:var(--ink)}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:rgba(126,231,135,.06)}
+.sw{position:relative;flex:none;width:13px;height:16px;background:var(--sw);border:1px solid var(--fr)}
+.sw::after{content:"";position:absolute;right:2px;bottom:2px;width:5px;height:5px;background:var(--sa)}
+.chip[data-theme="midnight"] .sw{--sw:#0b0d12;--sa:#7ee787;--fr:#252c39}
+.chip[data-theme="ink"] .sw{--sw:#f3efe6;--sa:#b3122e;--fr:#d6d0c0}
+.chip[data-theme="acid"] .sw{--sw:#080808;--sa:#d9ff3d;--fr:#232320}
+.chip[data-theme="sunset"] .sw{--sw:#140a0e;--sa:#ff6a45;--fr:#3a2129}
+.chip[data-theme="mono"] .sw{--sw:#ffffff;--sa:#0c0c0c;--fr:#d9d9d9}
+.plate-id{margin:0;font-size:9.5px;letter-spacing:.18em;white-space:nowrap}
+.plate-id b{margin-left:6px;font-weight:500;color:var(--ink)}
+.plate-id span{margin-left:6px;color:var(--muted)}
+
+/* sections */
+.sec{padding-top:var(--block)}
+.sec-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px clamp(12px,2vw,22px);padding-bottom:clamp(20px,2.6vw,32px)}
+.sec-head .num{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--accent)}
+.sec-head h2{margin:0;min-width:0;font-family:var(--serif);font-weight:400;font-size:clamp(1.65rem,2.8vw,2.3rem);line-height:1.1;letter-spacing:-.015em;color:var(--ink)}
+.sec-head .line{flex:1 1 40px;min-width:24px;height:1px;background:var(--rule);align-self:center}
+.sec-head .meta{font-size:9px;letter-spacing:.18em;color:var(--muted)}
+.sec-note{max-width:60ch;margin:-6px 0 clamp(24px,3vw,36px);font-size:15px;color:var(--body)}
+
+/* measures */
+.measures{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.card{display:flex;flex-direction:column;gap:10px;min-height:196px;padding:clamp(20px,2.3vw,30px) clamp(18px,2vw,26px) clamp(16px,1.8vw,22px);background:var(--bg)}
+.card h3{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(1.12rem,1.45vw,1.32rem);line-height:1.2;letter-spacing:-.01em;color:var(--ink)}
+.card p{margin:0;font-size:14px;line-height:1.6}
+.card .spec{margin-top:auto;padding-top:12px;border-top:1px solid var(--rule-2);font-size:8.5px;letter-spacing:.2em;color:var(--muted)}
+.card code{font-size:.92em;color:var(--ink)}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(10px,1.4vw,18px)}
+.tile{margin:0;min-width:0}
+.tile img{width:100%;aspect-ratio:1200/1697;border:1px solid var(--rule);background:var(--bg)}
+.tile figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding-top:9px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tile b{font-weight:500;color:var(--ink)}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,44px);margin:0;padding:0;list-style:none}
+.steps li{border-top:1px solid var(--rule);padding-top:18px}
+.step-num{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--accent)}
+.steps h3{margin:9px 0 8px;font-family:var(--serif);font-weight:400;font-size:clamp(1.18rem,1.55vw,1.38rem);line-height:1.2;color:var(--ink)}
+.steps p{margin:0;font-size:14px;line-height:1.6}
+.steps code{font-size:.9em;color:var(--ink);border-bottom:1px solid var(--rule)}
+.honest{display:grid;grid-template-columns:180px 1fr;gap:10px clamp(16px,2.6vw,34px);margin-top:clamp(38px,4.6vw,60px);padding:clamp(18px,2.2vw,24px) clamp(20px,2.4vw,28px);border:1px solid var(--rule);border-left:2px solid var(--accent);background:var(--panel)}
+.honest .mono{padding-top:3px;font-size:9.5px;letter-spacing:.2em;color:var(--ink)}
+.honest p{margin:0;max-width:74ch;font-size:14px;line-height:1.62}
+.honest code{font-size:.9em;color:var(--ink)}
+
+/* footer */
+.foot{margin-top:clamp(66px,9vw,120px);border-top:1px solid var(--rule)}
+.foot-cta{display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(24px,4vw,56px);padding:clamp(35px,4.6vw,58px) 0 clamp(32px,4vw,50px)}
+.foot-cta .mono{display:block;margin-bottom:16px;font-size:9.5px;letter-spacing:.22em}
+.foot-cta h2{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,4.2vw,3.3rem);line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+.star{display:inline-flex;align-items:center;gap:10px;flex:none;padding:15px 22px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .15s,color .15s}
+.star:hover{background:transparent;color:var(--accent)}
+.star-glyph{font-family:var(--serif);font-size:15px;line-height:1;letter-spacing:0}
+.foot-base{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;padding:16px 0 24px;border-top:1px solid var(--rule)}
+.foot-brand{margin:0;display:inline-flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.24em;color:var(--ink)}
+.foot-brand i{width:7px;height:7px;background:var(--accent)}
+.foot-nav{display:flex;flex-wrap:wrap;gap:10px clamp(14px,2.2vw,28px)}
+.foot-nav a{padding-bottom:2px;border-bottom:1px solid transparent;font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .15s,border-color .15s}
+.foot-nav a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.foot-note{margin:0;font-size:9px;letter-spacing:.14em;color:var(--muted)}
+.noscript{margin:10px 0 0;font-size:9px;letter-spacing:.14em}
+
+@media (max-width:820px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero-copy{justify-content:flex-start;gap:clamp(26px,5vw,40px)}
+  .hero-end{max-width:none}
+  .lede{max-width:52ch}
+  .measures{grid-template-columns:repeat(2,1fr)}
+  .gallery{grid-template-columns:repeat(3,1fr)}
+  .steps{grid-template-columns:1fr;gap:0}
+  .steps li{padding:17px 0 22px}
+  .honest{grid-template-columns:1fr;gap:8px}
+  .foot-cta{flex-direction:column;align-items:flex-start}
+  .rail-meta{display:none}
+  .foot-base{flex-direction:column;align-items:flex-start;gap:12px}
+}
+@media (max-width:560px){
+  h1{font-size:clamp(2.4rem,11vw,3.2rem)}
+  .measures{grid-template-columns:1fr}
+  .card{min-height:0}
+  .gallery{grid-template-columns:repeat(2,1fr)}
+  .sec-head .meta{display:none}
+  .plate-id{display:none}
+  .theme-bar{gap:10px 14px}
+  .foot-nav{gap:10px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<header class="rail">
+  <div class="wrap rail-in">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>gitposter</a>
+    <p class="rail-meta mono">v1.0.0 / MIT / offline / zero deps</p>
+    <a class="rail-link" href="https://github.com/Aeroflot2021/gitposter">GitHub <span class="arr" aria-hidden="true">↗</span></a>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero wrap">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <div>
+        <p class="kicker mono">A2 portrait / 1200 × 1697 / one SVG</p>
+        <h1>Your git history,<br>as a poster.</h1>
+        <p class="lede">One Python file reads your repository and draws it at print scale: the commit count, the year as a heatmap, the streaks, the 2 a.m. pushes. No dependencies, no accounts, no network.</p>
+      </div>
+      <div class="hero-end">
+        <div class="cmd">
+          <div class="cmd-bar">
+            <span class="mono">run</span>
+            <button class="copy" id="copy" type="button" aria-label="Copy the command to clipboard"><span id="copy-label">Copy</span></button>
+          </div>
+          <code><span class="p" aria-hidden="true">$ </span><span id="cmd-text">python3 gitposter.py . -o poster.svg</span></code>
+        </div>
+        <p class="status mono" id="copy-status" role="status" aria-live="polite"></p>
+        <dl class="specs">
+          <div><dt>Output</dt><dd>1200 × 1697 SVG</dd></div>
+          <div><dt>Weight</dt><dd>~52 KB, one file</dd></div>
+          <div><dt>Input</dt><dd>any local git repo</dd></div>
+          <div><dt>Themes</dt><dd>5 palettes, no CSS</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <figure class="plate" id="plate" data-theme="midnight">
+        <div class="frame">
+          <img id="poster" src="posters/midnight.svg" width="1200" height="1697" alt="gitposter poster in the Midnight theme: 469 commits, a 53-week heatmap, rhythm charts and a word cloud">
+        </div>
+      </figure>
+    </div>
+  </div>
+
+  <div class="theme-bar">
+    <span class="mono tlabel">Theme</span>
+    <div class="chips" role="group" aria-label="Poster theme">
+      <button class="chip" type="button" data-theme="midnight" aria-pressed="true"><span class="sw" aria-hidden="true"></span>Midnight</button>
+      <button class="chip" type="button" data-theme="ink" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Ink</button>
+      <button class="chip" type="button" data-theme="acid" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Acid</button>
+      <button class="chip" type="button" data-theme="sunset" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Sunset</button>
+      <button class="chip" type="button" data-theme="mono" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Mono</button>
+    </div>
+    <p class="plate-id mono"><span id="plate-no">plate 01</span><b id="plate-name">Midnight</b><span id="plate-hex">#7EE787</span></p>
+    <noscript><p class="noscript mono">Theme switching needs JavaScript; the poster and the command do not.</p></noscript>
+  </div>
+</section>
+
+<section class="sec wrap" aria-labelledby="measures-title">
+  <header class="sec-head">
+    <span class="num">01</span>
+    <h2 id="measures-title">What it measures</h2>
+    <span class="line" aria-hidden="true"></span>
+    <span class="meta mono">six marks</span>
+  </header>
+  <div class="measures">
+    <article class="card">
+      <h3>Commits written</h3>
+      <p>The window's commit count, set at 186 points next to the date range. Merges are skipped; HEAD only unless you pass <code>--all</code>.</p>
+      <p class="spec mono">count / last 12 months</p>
+    </article>
+    <article class="card">
+      <h3>Active days &amp; streaks</h3>
+      <p>Days with at least one commit, your longest run of consecutive days, and the streak that is still alive today.</p>
+      <p class="spec mono">days / longest run</p>
+    </article>
+    <article class="card">
+      <h3>Rhythm by hour &amp; weekday</h3>
+      <p>Two bar charts of when you actually work: 24 hours and seven weekdays, drawn in author-local time.</p>
+      <p class="spec mono">24 × 7 bars</p>
+    </article>
+    <article class="card">
+      <h3>Languages by churn</h3>
+      <p>Added plus deleted lines per language, top seven, with the long tail folded into a single Other slice.</p>
+      <p class="spec mono">churn / share of lines</p>
+    </article>
+    <article class="card">
+      <h3>Most-churned files</h3>
+      <p>The five files rewritten most, ranked with their churn counts. Usually the honest map of a project.</p>
+      <p class="spec mono">top five / lines touched</p>
+    </article>
+    <article class="card">
+      <h3>Words from commit messages</h3>
+      <p>A typographic word cloud of the vocabulary in your commit subjects, stopwords and commit noise removed.</p>
+      <p class="spec mono">subjects / text</p>
+    </article>
+  </div>
+</section>
+
+<section class="sec wrap" aria-labelledby="themes-title">
+  <header class="sec-head">
+    <span class="num">02</span>
+    <h2 id="themes-title">Five themes, one script</h2>
+    <span class="line" aria-hidden="true"></span>
+    <span class="meta mono">--theme &lt;name&gt;</span>
+  </header>
+  <p class="sec-note">Each theme is a small palette inside the Python file — no stylesheet to hunt through. The poster above switches in place; these are the five papers it can be printed on.</p>
+  <div class="gallery">
+    <figure class="tile">
+      <img src="posters/midnight.svg" alt="gitposter poster in the Midnight theme" width="1200" height="1697" loading="lazy">
+      <figcaption><b>Midnight</b><span>#0B0D12</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <img src="posters/ink.svg" alt="gitposter poster in the Ink theme" width="1200" height="1697" loading="lazy">
+      <figcaption><b>Ink</b><span>#F3EFE6</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <img src="posters/acid.svg" alt="gitposter poster in the Acid theme" width="1200" height="1697" loading="lazy">
+      <figcaption><b>Acid</b><span>#080808</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <img src="posters/sunset.svg" alt="gitposter poster in the Sunset theme" width="1200" height="1697" loading="lazy">
+      <figcaption><b>Sunset</b><span>#140A0E</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <img src="posters/mono.svg" alt="gitposter poster in the Mono theme" width="1200" height="1697" loading="lazy">
+      <figcaption><b>Mono</b><span>#FFFFFF</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec wrap" aria-labelledby="how-title">
+  <header class="sec-head">
+    <span class="num">03</span>
+    <h2 id="how-title">How it works</h2>
+    <span class="line" aria-hidden="true"></span>
+    <span class="meta mono">3 steps</span>
+  </header>
+  <ol class="steps">
+    <li>
+      <span class="step-num">01</span>
+      <h3>Run it on a repo</h3>
+      <p>Point the script at any local clone. It shells out to <code>git log --numstat</code>, draws the SVG, and exits.</p>
+    </li>
+    <li>
+      <span class="step-num">02</span>
+      <h3>Get one SVG</h3>
+      <p>A static 1200 × 1697 file, around 52 KB. Vector, script-free, with no embedded fonts or images — just named system faces.</p>
+    </li>
+    <li>
+      <span class="step-num">03</span>
+      <h3>Print it or post it</h3>
+      <p>Print A2, or scale down to A3 and A4. Export a PNG at 300 dpi when the poster needs to live on a screen instead.</p>
+    </li>
+  </ol>
+  <aside class="honest">
+    <span class="mono">What it touches</span>
+    <p>One <code>git log</code> subprocess on the repository you point it at. No API keys, no accounts, no telemetry, no network code in the file at all — it works on private repositories, and on a plane.</p>
+  </aside>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-cta">
+      <div>
+        <span class="mono">MIT / v1.0.0 / printed at A2</span>
+        <h2>Your repo already<br>has a year in it.</h2>
+      </div>
+      <a class="star" href="https://github.com/Aeroflot2021/gitposter"><span class="star-glyph" aria-hidden="true">★</span> Star on GitHub</a>
+    </div>
+    <div class="foot-base">
+      <p class="mono foot-brand"><i aria-hidden="true"></i>gitposter</p>
+      <nav class="foot-nav" aria-label="Project links">
+        <a href="https://github.com/Aeroflot2021/gitposter">GitHub repo</a>
+        <a href="https://github.com/Aeroflot2021/gitposter#options">gitposter.py --help</a>
+        <a href="https://github.com/Aeroflot2021/gitposter/blob/main/LICENSE">MIT license</a>
+      </nav>
+      <p class="mono foot-note">Set in Georgia + system mono / no web fonts</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var THEMES={
+    midnight:{name:"Midnight",paper:"#0b0d12",accent:"#7ee787"},
+    ink:{name:"Ink",paper:"#f3efe6",accent:"#b3122e"},
+    acid:{name:"Acid",paper:"#080808",accent:"#d9ff3d"},
+    sunset:{name:"Sunset",paper:"#140a0e",accent:"#ff6a45"},
+    mono:{name:"Mono",paper:"#ffffff",accent:"#0c0c0c"}
+  };
+  var ORDER=["midnight","ink","acid","sunset","mono"];
+  var KEY="gitposter-theme";
+  var poster=document.getElementById("poster");
+  var plate=document.getElementById("plate");
+  var plateNo=document.getElementById("plate-no");
+  var plateName=document.getElementById("plate-name");
+  var plateHex=document.getElementById("plate-hex");
+  var chips=Array.prototype.slice.call(document.querySelectorAll(".chip"));
+  var current="midnight";
+
+  function apply(name,save){
+    if(!THEMES[name]){name="midnight";}
+    current=name;
+    poster.src="posters/"+name+".svg";
+    poster.alt="gitposter poster in the "+THEMES[name].name+" theme: 469 commits, a 53-week heatmap, rhythm charts and a word cloud";
+    plate.setAttribute("data-theme",name);
+    plateNo.textContent="plate "+("0"+(ORDER.indexOf(name)+1)).slice(-2);
+    plateName.textContent=THEMES[name].name;
+    plateHex.textContent=THEMES[name].accent.toUpperCase();
+    chips.forEach(function(chip){
+      chip.setAttribute("aria-pressed",chip.getAttribute("data-theme")===name?"true":"false");
+    });
+    if(save){try{localStorage.setItem(KEY,name);}catch(e){}}
+  }
+
+  chips.forEach(function(chip){
+    chip.addEventListener("click",function(){apply(chip.getAttribute("data-theme"),true);});
+  });
+
+  var fromUrl=null;
+  try{fromUrl=new URLSearchParams(location.search).get("theme");}catch(e){}
+  if(fromUrl){fromUrl=fromUrl.toLowerCase();}
+  var saved=null;
+  try{saved=localStorage.getItem(KEY);}catch(e){}
+  apply(THEMES[fromUrl]?fromUrl:(THEMES[saved]?saved:"midnight"),false);
+
+  window.addEventListener("load",function(){
+    ORDER.forEach(function(name){
+      if(name!==current){var warm=new Image();warm.src="posters/"+name+".svg";}
+    });
+  });
+
+  var COMMAND="python3 gitposter.py . -o poster.svg";
+  var copyBtn=document.getElementById("copy");
+  var copyLabel=document.getElementById("copy-label");
+  var status=document.getElementById("copy-status");
+  var timer=null;
+
+  function done(ok){
+    if(!ok){return;}
+    copyBtn.setAttribute("data-copied","true");
+    copyLabel.textContent="Copied";
+    status.textContent="Command copied to clipboard";
+    window.clearTimeout(timer);
+    timer=window.setTimeout(function(){
+      copyBtn.removeAttribute("data-copied");
+      copyLabel.textContent="Copy";
+      status.textContent="";
+    },1400);
+  }
+
+  function legacyCopy(){
+    var field=document.createElement("textarea");
+    field.value=COMMAND;
+    field.setAttribute("readonly","");
+    field.style.position="fixed";
+    field.style.top="-1000px";
+    field.style.left="-1000px";
+    document.body.appendChild(field);
+    field.select();
+    field.setSelectionRange(0,COMMAND.length);
+    var ok=false;
+    try{ok=document.execCommand("copy");}catch(e){ok=false;}
+    document.body.removeChild(field);
+    return ok;
+  }
+
+  copyBtn.addEventListener("click",function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(COMMAND).then(function(){done(true);},function(){done(legacyCopy());});
+    }else{
+      done(legacyCopy());
+    }
+  });
+})();
+</script>
+</body>
+</html>
