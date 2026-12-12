@@ -2,6 +2,7 @@
 
 **Your git history, as a poster.**
 
+[![CI](https://github.com/Aeroflot2021/gitposter/actions/workflows/ci.yml/badge.svg)](https://github.com/Aeroflot2021/gitposter/actions/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square)](https://www.python.org)
 [![dependencies](https://img.shields.io/badge/dependencies-none-3fb950?style=flat-square)](#how-it-works)
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
